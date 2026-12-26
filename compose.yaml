@@ -1,0 +1,27 @@
+services:
+  pi-roam:
+    build:
+      context: .
+      args:
+        PI_ROAM_CHANNEL: stable
+        # PI_ROAM_BUILD: "202612251826"
+        # PI_ROAM_ALL_PI_ENV: "false"
+    image: pi-roam:latest
+    container_name: pi-roam
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8799:8799"
+    environment:
+      PI_ROAM_PORT: "8799"
+      PI_ROAM_HOST: "0.0.0.0"
+      # Required for bridge port mapping (-p) because Pi Roam rejects localhost Host
+      # headers on non-loopback container interfaces (eth0). Set your reverse proxy
+      # hostname here (or remove ports and use `network_mode: host` on Linux):
+      # PI_ROAM_PUBLIC_HOST: "pi.example.com"
+    volumes:
+      - pi-roam-data:/data
+      # Optionally mount a workspace directory for coding sessions:
+      # - ./workspace:/workspace
+
+volumes:
+  pi-roam-data:
