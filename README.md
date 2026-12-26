@@ -119,6 +119,13 @@ docker exec pi-roam pi-roam plugin list
 docker exec pi-roam cat /opt/pi-roam/release.json
 ```
 
+## Publishing
+
+The GitHub Actions workflow in [.github/workflows/publish.yml](.github/workflows/publish.yml) builds and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `ghcr.io/javierarrieta/pi-roam-image` whenever a release is published or a tag matching `v*` or `[0-9]*` is pushed:
+
+- A leading `v` prefix is stripped from the Docker tag (e.g., `v1.12.0` → `1.12.0`, `v1.12.0-rc.1` → `1.12.0-rc.1`).
+- `latest` is also updated unless the tag contains `-` or the GitHub release is marked as a prerelease.
+
 ## Security notes
 
 Pi Roam is alpha software whose agents currently run shell commands with the permissions of the OS user running the server. Running it in this container isolates agents from your host filesystem as the non-root `pi` user. Avoid mounting sensitive host directories or exposing port `8799` directly to the public internet without an authenticating TLS reverse proxy or Radius Roaming.
