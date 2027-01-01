@@ -149,7 +149,7 @@ docker exec pi-roam cat /opt/pi-roam/release.json
 
 ## Publishing
 
-The GitHub Actions workflow in [.github/workflows/publish.yml](.github/workflows/publish.yml) builds and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `ghcr.io/javierarrieta/pi-roam-image` whenever a release is published or a tag matching `v*` or `[0-9]*` is pushed:
+The GitHub Actions workflow in [.github/workflows/publish.yml](.github/workflows/publish.yml) builds and pushes the Debian image to `ghcr.io/javierarrieta/pi-roam-image` (`linux/amd64`, `linux/arm64`) and the NixOS workbench image to `ghcr.io/javierarrieta/pi-roam-nixos` (`x86_64-linux`) whenever a release is published or a tag matching `v*` or `[0-9]*` is pushed:
 
 - A leading `v` prefix is stripped from the Docker tag (e.g., `v1.12.0` → `1.12.0`, `v1.12.0-rc.1` → `1.12.0-rc.1`).
 - `latest` is also updated unless the tag contains `-` or the GitHub release is marked as a prerelease.

@@ -16,6 +16,7 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  NIXOS_IMAGE_NAME: ${{ github.repository_owner }}/pi-roam-nixos
 
 jobs:
   build-and-push:
@@ -126,7 +127,7 @@ jobs:
             is_latest="false"
           fi
 
-          echo "tag=${docker_tag}-nixos" >> "$GITHUB_OUTPUT"
+          echo "tag=${docker_tag}" >> "$GITHUB_OUTPUT"
           echo "is_latest=${is_latest}" >> "$GITHUB_OUTPUT"
 
       - name: Install Nix
@@ -147,11 +148,11 @@ jobs:
 
       - name: Tag and push NixOS image
         run: |
-          IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
+          IMAGE="${{ env.REGISTRY }}/${{ env.NIXOS_IMAGE_NAME }}"
           TAG="${{ steps.version.outputs.tag }}"
           docker tag "pi-roam-nixos:pinned" "${IMAGE}:${TAG}"
           if [ "${{ steps.version.outputs.is_latest }}" = "true" ]; then
-            docker tag "pi-roam-nixos:pinned" "${IMAGE}:latest-nixos"
-            docker push "${IMAGE}:latest-nixos"
+            docker tag "pi-roam-nixos:pinned" "${IMAGE}:latest"
+            docker push "${IMAGE}:latest"
           fi
           docker push "${IMAGE}:${TAG}"
