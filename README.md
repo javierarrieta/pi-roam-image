@@ -154,6 +154,15 @@ The GitHub Actions workflow in [.github/workflows/publish.yml](.github/workflows
 - A leading `v` prefix is stripped from the Docker tag (e.g., `v1.12.0` → `1.12.0`, `v1.12.0-rc.1` → `1.12.0-rc.1`).
 - `latest` is also updated unless the tag contains `-` or the GitHub release is marked as a prerelease.
 
+The legacy `ghcr.io/javierarrieta/pi-roam-image` package is no longer updated by this workflow. Migrate to the corresponding image and tag:
+
+- Debian: `ghcr.io/javierarrieta/pi-roam-image:<version>` and `latest` → `ghcr.io/javierarrieta/pi-roam-debian:<version>` and `latest`.
+- NixOS: `ghcr.io/javierarrieta/pi-roam-image:<version>-nios` and `latest-nios` → `ghcr.io/javierarrieta/pi-roam-nixos:<version>` and `latest`.
+
+Do not mechanically replace `pi-roam-image:latest` with `pi-roam-nixos:latest`: the former is the Debian image, while the latter is the NixOS workbench with different contents and platform support.
+
+New GHCR packages can be created with private visibility on first publish. If anonymous pulls are intended, set both packages to Public in GitHub package settings before the first release.
+
 ## Security notes
 
 Pi Roam is alpha software whose agents currently run shell commands with the permissions of the OS user running the server. Running it in this container isolates agents from your host filesystem as the non-root `pi` user. Avoid mounting sensitive host directories or exposing port `8799` directly to the public internet without an authenticating TLS reverse proxy or Radius Roaming.
