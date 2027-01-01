@@ -193,6 +193,19 @@ pkgs.dockerTools.buildImage {
     echo /bin/bash >> /etc/shells
     echo /bin/fish >> /etc/shells
 
+    # Hand off interactive TTY sessions to fish; non-interactive scripts
+    # (entrypoint, installers, CI) stay on bash.
+    cat > /etc/bashrc <<'EOF'
+    if [[ $- == *i* ]] && [[ -t 0 ]] && command -v fish >/dev/null 2>&1; then
+      exec fish
+    fi
+    EOF
+    cat > /etc/profile <<'EOF'
+    if [[ $- == *i* ]] && [[ -t 0 ]] && command -v fish >/dev/null 2>&1; then
+      exec fish
+    fi
+    EOF
+
     mkdir -p /tmp /run /etc
 
     # FHS library wiring for Pi Roam's bundled binaries and dev tools
