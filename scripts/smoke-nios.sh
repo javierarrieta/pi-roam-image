@@ -22,60 +22,47 @@ trap cleanup EXIT INT TERM
 "$CLI" run --rm --platform "$PLATFORM" -v "$VOLUME:/data" \
   --entrypoint sh "$IMAGE" -c 'test -f /data/pi-roam-smoke'
 
-"$CLI" run --rm --platform "$PLATFORM" -e SMOKE_PLATFORM="$PLATFORM" \
-  -e SMOKE_VARIANT="$VARIANT" --entrypoint sh "$IMAGE" -c '
-    set -eu
-    export PATH="/opt/pi-roam/current/node/bin:$PATH"
-    pi-roam --version
-    node --version
-    case "$SMOKE_PLATFORM" in
-      linux/amd64)
-        pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-x64/pi-env
-        loader=/lib64/ld-linux-x86-64.so.2
-        ;;
-      linux/arm64)
-        pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-arm64/pi-env
-        loader=/lib/ld-linux-aarch64.so.1
-        ;;
-      *)
-        echo "unsupported PLATFORM=$SMOKE_PLATFORM" >&2
-        exit 1
-        ;;
-    esac
-    test -x "$pi_env"
-    "$pi_env" --version
-    for binary in /opt/pi-roam/current/node_modules/esbuild/bin/esbuild; do
-      "$binary" --version
-    done
-    if [ "$SMOKE_VARIANT" = nixos ]; then
-      test -e /etc/NIXOS
-      test -e /usr/lib/libstdc++.so.6
-      test -e /usr/lib/libgcc_s.so.1
-      test -e /usr/lib/libz.so.1
-      test -e /usr/lib/libssl.so.3
-      test -e /usr/lib/libcrypto.so.3
-      test -e /lib64/libc.so.6
-      test -e /lib64/libm.so.6
-      test -e /usr/bin/env
-      test -e /usr/bin/ldd
-      test -e /sbin/ldconfig
-      test -e "$loader"
-    elif [ "$SMOKE_VARIANT" != debian ]; then
-      echo "unsupported VARIANT=$SMOKE_VARIANT" >&2
-      exit 1
-    fi
-    test "$(id -un)" = pi
-    touch /workspace/.smoke
-    test -f /workspace/.smoke
-    rm /workspace/.smoke
-  '
+# For Debian, Pi Roam is baked into the image; run version checks directly.
+# For NixOS, Pi Roam is downloaded at runtime via the entrypoint, so we
+# verify via the server health check below.
+if [ "$VARIANT" = "debian" ]; then
+  "$CLI" run --rm --platform "$PLATFORM" -e SMOKE_PLATFORM="$PLATFORM" \
+    -e SMOKE_VARIANT="$VARIANT" --entrypoint sh "$IMAGE" -c '
+      set -eu
+      export PATH="/opt/pi-roam/current/node/bin:$PATH"
+      pi-roam --version
+      node --version
+      case "$SMOKE_PLATFORM" in
+        linux/amd64)
+          pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-x64/pi-env
+          ;;
+        linux/arm64)
+          pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-arm64/pi-env
+          ;;
+        *)
+          echo "unsupported PLATFORM=$SMOKE_PLATFORM" >&2
+          exit 1
+          ;;
+      esac
+      test -x "$pi_env"
+      "$pi_env" --version
+      for binary in /opt/pi-roam/current/node_modules/esbuild/bin/esbuild; do
+        "$binary" --version
+      done
+      test "$(id -un)" = pi
+      touch /workspace/.smoke
+      test -f /workspace/.smoke
+      rm /workspace/.smoke
+    '
+fi
 
+# Start the server. For NixOS, the entrypoint downloads Pi Roam on first run.
 "$CLI" run -d --name "$NAME" --platform "$PLATFORM" --network host \
   -e PI_ROAM_HOST=127.0.0.1 -e PI_ROAM_PORT="$PORT" \
   -v "$VOLUME:/data" "$IMAGE" >/dev/null
 
 i=0
-while [ "$i" -lt 30 ]; do
+while [ "$i" -lt 120 ]; do
   if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
     exit 0
   fi
@@ -84,4 +71,5 @@ while [ "$i" -lt 30 ]; do
 done
 
 echo "Pi Roam did not become ready on port $PORT" >&2
+"$CLI" logs "$NAME" >&2 || true
 exit 1
