@@ -17,12 +17,37 @@ ENV PATH="/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:/
 
 RUN mkdir -p /etc/nix && echo "sandbox = false" > /etc/nix/nix.conf
 
-COPY nixos/packages.nix /tmp/pi-roam-packages.nix
 RUN set -eu; \
     nix-channel --add 'https://github.com/NixOS/nixpkgs/archive/6774f7bc253789b113a4f39285dc0fa100abeacc.tar.gz' piroam; \
     nix-channel --update piroam; \
-    nix-env --option sandbox false --profile /nix/var/nix/profiles/default -f /tmp/pi-roam-packages.nix -i; \
-    rm /tmp/pi-roam-packages.nix; \
+    nix-env --option sandbox false --profile /nix/var/nix/profiles/default \
+      -iA piroam.bashInteractive \
+         piroam.coreutils-full \
+         piroam.git \
+         piroam.curl \
+         piroam.cacert \
+         piroam.gnutar \
+         piroam.gzip \
+         piroam.gnugrep \
+         piroam.findutils \
+         piroam.which \
+         piroam.jq \
+         piroam.procps \
+         piroam.tini \
+         piroam.openssh \
+         piroam.shadow \
+         piroam.git-lfs \
+         piroam.gh \
+         piroam.python3 \
+         piroam.nodejs_24 \
+         piroam.gcc \
+         piroam.gnumake \
+         piroam.binutils \
+         piroam.ripgrep \
+         piroam.fd \
+         piroam.neovim \
+         piroam.direnv \
+         piroam.fish; \
     ln -sfn /nix/var/nix/profiles/default/bin/tini /usr/bin/tini
 
 RUN set -eu; \
