@@ -12,10 +12,11 @@
       packages = forAllSystems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          default = import ./image.nix { inherit pkgs; };
         in
         {
-          default = import ./image.nix { inherit pkgs; };
-          pi-roam-nixos = self.packages.${system}.default;
+          inherit default;
+          pi-roam-nixos = default;
         });
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
