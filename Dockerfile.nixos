@@ -13,26 +13,27 @@ ARG PI_UID=1000
 ARG PI_GID=1000
 
 ENV PATH="/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:/usr/local/bin:/usr/bin:/bin" \
-    LD_LIBRARY_PATH="/lib64:/usr/lib64:/usr/lib" \
-    NIX_CONFIG="sandbox = false"
+    LD_LIBRARY_PATH="/lib64:/usr/lib64:/usr/lib"
+
+RUN mkdir -p /etc/nix && echo "sandbox = false" > /etc/nix/nix.conf
 
 COPY nixos/packages.nix /tmp/pi-roam-packages.nix
 RUN set -eu; \
     nix-channel --add 'https://github.com/NixOS/nixpkgs/archive/6774f7bc253789b113a4f39285dc0fa100abeacc.tar.gz' piroam; \
     nix-channel --update piroam; \
-    nix-env --profile /nix/var/nix/profiles/default -f /tmp/pi-roam-packages.nix -i; \
+    nix-env --option sandbox false --profile /nix/var/nix/profiles/default -f /tmp/pi-roam-packages.nix -i; \
     rm /tmp/pi-roam-packages.nix; \
     ln -sfn /nix/var/nix/profiles/default/bin/tini /usr/bin/tini
 
 RUN set -eu; \
-    GLIBC="$(nix-build '<piroam>' -A glibc --no-out-link)"; \
-    GLIBC_BIN="$(nix-build '<piroam>' -A glibc.bin --no-out-link)"; \
-    GCC_LIB="$(nix-build '<piroam>' -A stdenv.cc.cc.lib --no-out-link)"; \
-    LIBGCC="$(nix-build '<piroam>' -A libgcc --no-out-link)"; \
-    ZLIB="$(nix-build '<piroam>' -A zlib --no-out-link)"; \
-    OPENSSL="$(nix-build '<piroam>' -A openssl.out --no-out-link)"; \
-    COREUTILS="$(nix-build '<piroam>' -A coreutils --no-out-link)"; \
-    BASH="$(nix-build '<piroam>' -A bashInteractive --no-out-link)"; \
+    GLIBC="$(nix-build --option sandbox false '<piroam>' -A glibc --no-out-link)"; \
+    GLIBC_BIN="$(nix-build --option sandbox false '<piroam>' -A glibc.bin --no-out-link)"; \
+    GCC_LIB="$(nix-build --option sandbox false '<piroam>' -A stdenv.cc.cc.lib --no-out-link)"; \
+    LIBGCC="$(nix-build --option sandbox false '<piroam>' -A libgcc --no-out-link)"; \
+    ZLIB="$(nix-build --option sandbox false '<piroam>' -A zlib --no-out-link)"; \
+    OPENSSL="$(nix-build --option sandbox false '<piroam>' -A openssl.out --no-out-link)"; \
+    COREUTILS="$(nix-build --option sandbox false '<piroam>' -A coreutils --no-out-link)"; \
+    BASH="$(nix-build --option sandbox false '<piroam>' -A bashInteractive --no-out-link)"; \
     mkdir -p /lib /lib64 /usr/lib /usr/lib64 /usr/bin /sbin /etc; \
     link_lib() { \
       target="$1"; \
