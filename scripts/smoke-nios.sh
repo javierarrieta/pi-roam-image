@@ -77,7 +77,9 @@ elif [ "$VARIANT" = "nixos" ]; then
     test -f /workspace/.smoke
     rm /workspace/.smoke
     # Verify dev tools are present
-    command -v git curl jq node npm neovim rustc cargo go podman nix >/dev/null
+    for cmd in git curl jq node npm neovim rustc cargo go podman nix; do
+      command -v "$cmd" >/dev/null
+    done
   '
 fi
 
