@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t pi-roam:debian .
+      - run: IMAGE=pi-roam:debian VARIANT=debian scripts/smoke-nios.sh
+
+  nixos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v14
+      - name: Build NixOS image
+        run: nix build .#pi-roam-nixos
+      - name: Load image into Docker
+        run: docker load -i result
+      - name: Smoke test
+        run: IMAGE=pi-roam-nixos:pinned VARIANT=nixos scripts/smoke-nios.sh

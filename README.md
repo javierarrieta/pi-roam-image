@@ -68,6 +68,34 @@ See [compose.yaml](compose.yaml) (remember to set `PI_ROAM_PUBLIC_HOST` for brid
 docker compose up -d
 ```
 
+## NixOS workbench variant
+
+Build the separately pinned NixOS image using Nix:
+
+```bash
+nix build .#pi-roam-nixos
+docker load -i result
+```
+
+The image is tagged `pi-roam-nixos:pinned`. Pi Roam downloads on first container start (Nix builds have no network access), with the same size + SHA-256 verification as the Debian image.
+
+Check the bundled runtime after first start:
+
+```bash
+docker run --rm pi-roam-nixos:pinned pi-roam --version
+```
+
+On Linux, run the server with host networking to preserve loopback Host admission:
+
+```bash
+docker run -d --name pi-roam-nixos --network host \
+  -e PI_ROAM_HOST=127.0.0.1 \
+  -v pi-roam-nixos-data:/data \
+  pi-roam-nixos:pinned
+```
+
+The Nixpkgs commit is pinned in `flake.nix`. The image includes Nix and a full coder tool profile (compiled from `coder-workspaces`). Currently supports `x86_64-linux` only — the `bun` binary and FHS loader are x86_64-specific. ARM64 support is a future improvement.
+
 ## Persistence
 
 The image keeps the Pi Roam installation in `/opt/pi-roam` (separate from user data) and configures all XDG directories under `/data`:

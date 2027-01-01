@@ -79,7 +79,7 @@ jobs:
             type=raw,value=${{ steps.version.outputs.tag }}
             type=raw,value=latest,enable=${{ steps.version.outputs.is_latest == 'true' }}
 
-      - name: Build and push image
+      - name: Build and push Debian image
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -89,3 +89,69 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  build-and-push-nixos:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Derive Docker tags from release or git tag
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ] && [ -n "$RELEASE_TAG" ]; then
+            raw_tag="$RELEASE_TAG"
+          else
+            raw_tag="$REF_NAME"
+          fi
+
+          # Strip leading "v" prefix from the Docker tag.
+          docker_tag="${raw_tag#v}"
+          if [ -z "$docker_tag" ]; then
+            echo "::error::Derived empty Docker tag from '${raw_tag}'"
+            exit 1
+          fi
+
+          is_latest="true"
+          if [ "$IS_PRERELEASE" = "true" ] || printf '%s' "$docker_tag" | grep -q '-'; then
+            is_latest="false"
+          fi
+
+          echo "tag=${docker_tag}-nios" >> "$GITHUB_OUTPUT"
+          echo "is_latest=${is_latest}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v14
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build NixOS image
+        run: nix build .#pi-roam-nixos
+
+      - name: Load image into Docker
+        run: docker load -i result
+
+      - name: Tag and push NixOS image
+        run: |
+          IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
+          TAG="${{ steps.version.outputs.tag }}"
+          docker tag "pi-roam-nixos:pinned" "${IMAGE}:${TAG}"
+          if [ "${{ steps.version.outputs.is_latest }}" = "true" ]; then
+            docker tag "pi-roam-nixos:pinned" "${IMAGE}:latest-nios"
+            docker push "${IMAGE}:latest-nios"
+          fi
+          docker push "${IMAGE}:${TAG}"
