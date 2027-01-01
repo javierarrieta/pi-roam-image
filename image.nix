@@ -17,9 +17,9 @@ let
         "/opt/pi-roam" \
         "''${PI_ROAM_BUILD:-}" \
         "''${PI_ROAM_ALL_PI_ENV:-false}"
-      ln -sfn /opt/pi-roam/current/bin/pi-roam /usr/local/bin/pi-roam
     fi
 
+    export PATH="/opt/pi-roam/current/bin:$PATH"
     exec ${piRoamEntrypoint}/bin/pi-roam-entrypoint "$@"
   '';
 in
