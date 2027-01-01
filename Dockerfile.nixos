@@ -1,0 +1,143 @@
+# syntax=docker/dockerfile:1
+ARG PI_ROAM_CHANNEL=stable
+ARG PI_ROAM_BUILD=""
+ARG PI_ROAM_ALL_PI_ENV=false
+
+FROM nixos/nix@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+
+ARG TARGETARCH=amd64
+ARG PI_ROAM_CHANNEL
+ARG PI_ROAM_BUILD
+ARG PI_ROAM_ALL_PI_ENV
+ARG PI_UID=1000
+ARG PI_GID=1000
+
+ENV PATH="/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:/usr/local/bin:/usr/bin:/bin" \
+    LD_LIBRARY_PATH="/lib64:/usr/lib64:/usr/lib"
+
+COPY nixos/packages.nix /tmp/pi-roam-packages.nix
+RUN set -eu; \
+    nix-channel --add 'https://github.com/NixOS/nixpkgs/archive/6774f7bc253789b113a4f39285dc0fa100abeacc.tar.gz' piroam; \
+    nix-channel --update piroam; \
+    nix-env --profile /nix/var/nix/profiles/default -f /tmp/pi-roam-packages.nix -i; \
+    rm /tmp/pi-roam-packages.nix; \
+    ln -sfn /nix/var/nix/profiles/default/bin/tini /usr/bin/tini
+
+RUN set -eu; \
+    GLIBC="$(nix-build '<piroam>' -A glibc --no-out-link)"; \
+    GLIBC_BIN="$(nix-build '<piroam>' -A glibc.bin --no-out-link)"; \
+    GCC_LIB="$(nix-build '<piroam>' -A stdenv.cc.cc.lib --no-out-link)"; \
+    LIBGCC="$(nix-build '<piroam>' -A libgcc --no-out-link)"; \
+    ZLIB="$(nix-build '<piroam>' -A zlib --no-out-link)"; \
+    OPENSSL="$(nix-build '<piroam>' -A openssl.out --no-out-link)"; \
+    COREUTILS="$(nix-build '<piroam>' -A coreutils --no-out-link)"; \
+    BASH="$(nix-build '<piroam>' -A bashInteractive --no-out-link)"; \
+    mkdir -p /lib /lib64 /usr/lib /usr/lib64 /usr/bin /sbin /etc; \
+    link_lib() { \
+      target="$1"; \
+      name="$2"; \
+      test -e "$target"; \
+      ln -sfn "$target" "/lib64/$name"; \
+      ln -sfn "$target" "/usr/lib/$name"; \
+      ln -sfn "$target" "/usr/lib64/$name"; \
+    }; \
+    for name in libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 librt.so.1 libresolv.so.2 libnss_dns.so.2 libnss_files.so.2; do \
+      link_lib "$GLIBC/lib/$name" "$name"; \
+    done; \
+    link_lib "$GCC_LIB/lib/libstdc++.so.6" libstdc++.so.6; \
+    link_lib "$LIBGCC/lib/libgcc_s.so.1" libgcc_s.so.1; \
+    link_lib "$ZLIB/lib/libz.so.1" libz.so.1; \
+    link_lib "$OPENSSL/lib/libssl.so.3" libssl.so.3; \
+    link_lib "$OPENSSL/lib/libcrypto.so.3" libcrypto.so.3; \
+    case "$TARGETARCH" in \
+      amd64) \
+        loader="$GLIBC/lib/ld-linux-x86-64.so.2"; \
+        loader_path="/lib64/ld-linux-x86-64.so.2"; \
+        ;; \
+      arm64) \
+        loader="$GLIBC/lib/ld-linux-aarch64.so.1"; \
+        loader_path="/lib/ld-linux-aarch64.so.1"; \
+        ;; \
+      *) \
+        echo "unsupported TARGETARCH=$TARGETARCH" >&2; \
+        exit 1; \
+        ;; \
+    esac; \
+    test -e "$loader"; \
+    ln -sfn "$loader" "$loader_path"; \
+    ln -sfn "$BASH/bin/bash" /bin/bash; \
+    ln -sfn "$BASH/bin/bash" /bin/sh; \
+    ln -sfn "$COREUTILS/bin/env" /usr/bin/env; \
+    ln -sfn "$GLIBC_BIN/bin/ldconfig" /sbin/ldconfig; \
+    ln -sfn "$GLIBC_BIN/bin/ldd" /usr/bin/ldd; \
+    touch /etc/NIXOS
+
+RUN set -eu; \
+    groupadd --gid "${PI_GID}" pi; \
+    useradd --uid "${PI_UID}" --gid "${PI_GID}" --create-home --home-dir /home/pi --shell /bin/bash pi; \
+    install -d -o pi -g pi -m 0700 \
+      /data \
+      /data/config \
+      /data/config/pi \
+      /data/config/pi/plugins \
+      /data/config/pi/server \
+      /data/config/pi/server/default \
+      /data/config/pi/server/default/plugins \
+      /data/share \
+      /data/share/pi \
+      /data/share/pi/pis \
+      /data/share/pi/pis/default \
+      /data/state \
+      /data/state/pi \
+      /data/state/pi/pis \
+      /data/state/pi/pis/default \
+      /data/cache \
+      /data/cache/pi \
+      /data/cache/pi/pis \
+      /data/cache/pi/pis/default; \
+    install -d -o pi -g pi -m 0755 /workspace
+
+COPY scripts/install-pi-roam.sh /tmp/install-pi-roam.sh
+RUN chmod +x /tmp/install-pi-roam.sh \
+    && /tmp/install-pi-roam.sh \
+      "${PI_ROAM_CHANNEL}" \
+      "${TARGETARCH}" \
+      "/opt/pi-roam" \
+      "${PI_ROAM_BUILD}" \
+      "${PI_ROAM_ALL_PI_ENV}" \
+    && rm /tmp/install-pi-roam.sh \
+    && ln -sfn /opt/pi-roam/current/bin/pi-roam /usr/local/bin/pi-roam
+
+RUN set -eu; \
+    /usr/local/bin/pi-roam --version; \
+    /opt/pi-roam/current/node/bin/node --version; \
+    for binary in /opt/pi-roam/current/pi-env/*/pi-env; do \
+      "$binary" --version; \
+    done; \
+    for binary in /opt/pi-roam/current/node_modules/esbuild/bin/esbuild; do \
+      "$binary" --version; \
+    done
+
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+ENV HOME=/home/pi \
+    XDG_CONFIG_HOME=/data/config \
+    XDG_DATA_HOME=/data/share \
+    XDG_STATE_HOME=/data/state \
+    XDG_CACHE_HOME=/data/cache \
+    PI_ROAM_PI=default \
+    PI_ROAM_HOST=0.0.0.0 \
+    PI_ROAM_PORT=8799
+
+USER pi
+WORKDIR /workspace
+
+VOLUME ["/data"]
+EXPOSE 8799
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS -H "Host: 127.0.0.1:${PI_ROAM_PORT}" "http://127.0.0.1:${PI_ROAM_PORT}/" >/dev/null || exit 1
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
+CMD ["server"]
