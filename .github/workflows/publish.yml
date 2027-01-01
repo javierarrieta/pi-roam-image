@@ -126,7 +126,7 @@ jobs:
             is_latest="false"
           fi
 
-          echo "tag=${docker_tag}-nios" >> "$GITHUB_OUTPUT"
+          echo "tag=${docker_tag}-nixos" >> "$GITHUB_OUTPUT"
           echo "is_latest=${is_latest}" >> "$GITHUB_OUTPUT"
 
       - name: Install Nix
@@ -151,7 +151,7 @@ jobs:
           TAG="${{ steps.version.outputs.tag }}"
           docker tag "pi-roam-nixos:pinned" "${IMAGE}:${TAG}"
           if [ "${{ steps.version.outputs.is_latest }}" = "true" ]; then
-            docker tag "pi-roam-nixos:pinned" "${IMAGE}:latest-nios"
-            docker push "${IMAGE}:latest-nios"
+            docker tag "pi-roam-nixos:pinned" "${IMAGE}:latest-nixos"
+            docker push "${IMAGE}:latest-nixos"
           fi
           docker push "${IMAGE}:${TAG}"
