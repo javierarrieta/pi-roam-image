@@ -25,8 +25,9 @@ trap cleanup EXIT INT TERM
 "$CLI" run --rm --platform "$PLATFORM" -e SMOKE_PLATFORM="$PLATFORM" \
   -e SMOKE_VARIANT="$VARIANT" --entrypoint sh "$IMAGE" -c '
     set -eu
+    export PATH="/opt/pi-roam/current/node/bin:$PATH"
     pi-roam --version
-    /opt/pi-roam/current/node/bin/node --version
+    node --version
     case "$SMOKE_PLATFORM" in
       linux/amd64)
         pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-x64/pi-env

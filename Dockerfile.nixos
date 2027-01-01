@@ -13,7 +13,8 @@ ARG PI_UID=1000
 ARG PI_GID=1000
 
 ENV PATH="/nix/var/nix/profiles/default/bin:/nix/var/nix/profiles/default/sbin:/usr/local/bin:/usr/bin:/bin" \
-    LD_LIBRARY_PATH="/lib64:/usr/lib64:/usr/lib"
+    LD_LIBRARY_PATH="/lib64:/usr/lib64:/usr/lib" \
+    NIX_CONFIG="sandbox = false"
 
 COPY nixos/packages.nix /tmp/pi-roam-packages.nix
 RUN set -eu; \
