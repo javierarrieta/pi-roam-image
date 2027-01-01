@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t pi-roam:debian .
-      - run: docker run --rm --entrypoint pi-roam pi-roam:debian --version
+      - run: IMAGE=pi-roam:debian VARIANT=debian scripts/smoke-nios.sh
 
   nixos:
     runs-on: ubuntu-latest

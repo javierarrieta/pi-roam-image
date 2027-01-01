@@ -3,6 +3,7 @@ set -eu
 
 IMAGE="${IMAGE:-pi-roam:nixos}"
 PLATFORM="${PLATFORM:-linux/amd64}"
+VARIANT="${VARIANT:-nixos}"
 CLI="${CONTAINER_CLI:-docker}"
 PORT="${PORT:-18799}"
 NAME="pi-roam-nios-smoke-$$"
@@ -22,33 +23,50 @@ trap cleanup EXIT INT TERM
   --entrypoint sh "$IMAGE" -c 'test -f /data/pi-roam-smoke'
 
 "$CLI" run --rm --platform "$PLATFORM" -e SMOKE_PLATFORM="$PLATFORM" \
-  --entrypoint sh "$IMAGE" -c '
+  -e SMOKE_VARIANT="$VARIANT" --entrypoint sh "$IMAGE" -c '
     set -eu
     pi-roam --version
     /opt/pi-roam/current/node/bin/node --version
-    for binary in /opt/pi-roam/current/pi-env/*/pi-env; do
-      "$binary" --version
-    done
+    case "$SMOKE_PLATFORM" in
+      linux/amd64)
+        pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-x64/pi-env
+        loader=/lib64/ld-linux-x86-64.so.2
+        ;;
+      linux/arm64)
+        pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-arm64/pi-env
+        loader=/lib/ld-linux-aarch64.so.1
+        ;;
+      *)
+        echo "unsupported PLATFORM=$SMOKE_PLATFORM" >&2
+        exit 1
+        ;;
+    esac
+    test -x "$pi_env"
+    "$pi_env" --version
     for binary in /opt/pi-roam/current/node_modules/esbuild/bin/esbuild; do
       "$binary" --version
     done
-    test -e /etc/NIXOS
-    test -e /usr/lib/libstdc++.so.6
-    test -e /usr/lib/libgcc_s.so.1
-    test -e /usr/lib/libz.so.1
-    test -e /usr/lib/libssl.so.3
-    test -e /usr/lib/libcrypto.so.3
-    test -e /lib64/libc.so.6
-    test -e /lib64/libm.so.6
-    test -e /usr/bin/env
-    test -e /usr/bin/ldd
-    test -e /sbin/ldconfig
-    test -w /workspace
-    case "$SMOKE_PLATFORM" in
-      linux/amd64) test -e /lib64/ld-linux-x86-64.so.2 ;;
-      linux/arm64) test -e /lib/ld-linux-aarch64.so.1 ;;
-      *) echo "unsupported PLATFORM=$SMOKE_PLATFORM" >&2; exit 1 ;;
-    esac
+    if [ "$SMOKE_VARIANT" = nixos ]; then
+      test -e /etc/NIXOS
+      test -e /usr/lib/libstdc++.so.6
+      test -e /usr/lib/libgcc_s.so.1
+      test -e /usr/lib/libz.so.1
+      test -e /usr/lib/libssl.so.3
+      test -e /usr/lib/libcrypto.so.3
+      test -e /lib64/libc.so.6
+      test -e /lib64/libm.so.6
+      test -e /usr/bin/env
+      test -e /usr/bin/ldd
+      test -e /sbin/ldconfig
+      test -e "$loader"
+    elif [ "$SMOKE_VARIANT" != debian ]; then
+      echo "unsupported VARIANT=$SMOKE_VARIANT" >&2
+      exit 1
+    fi
+    test "$(id -un)" = pi
+    touch /workspace/.smoke
+    test -f /workspace/.smoke
+    rm /workspace/.smoke
   '
 
 "$CLI" run -d --name "$NAME" --platform "$PLATFORM" --network host \

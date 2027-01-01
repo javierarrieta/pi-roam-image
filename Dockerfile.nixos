@@ -111,9 +111,13 @@ RUN chmod +x /tmp/install-pi-roam.sh \
 RUN set -eu; \
     /usr/local/bin/pi-roam --version; \
     /opt/pi-roam/current/node/bin/node --version; \
-    for binary in /opt/pi-roam/current/pi-env/*/pi-env; do \
-      "$binary" --version; \
-    done; \
+    case "$TARGETARCH" in \
+      amd64) pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-x64/pi-env ;; \
+      arm64) pi_env=/opt/pi-roam/current/pi-env/pi-env-linux-arm64/pi-env ;; \
+      *) echo "unsupported TARGETARCH=$TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    test -x "$pi_env"; \
+    "$pi_env" --version; \
     for binary in /opt/pi-roam/current/node_modules/esbuild/bin/esbuild; do \
       "$binary" --version; \
     done
