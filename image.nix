@@ -177,13 +177,4 @@ pkgs.dockerTools.buildImage {
     ExposedPorts = { "8799/tcp" = { }; };
     Volumes = { "/data" = { }; };
   };
-
-  # Health check
-  healthCheck = {
-    test = [ "CMD" "curl" "-fsS" "-H" "Host: 127.0.0.1:8799" "http://127.0.0.1:8799/" ];
-    interval = 30;
-    timeout = 5;
-    retries = 3;
-    startPeriod = 15;
-  };
 }
