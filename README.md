@@ -70,16 +70,19 @@ docker compose up -d
 
 ## NixOS workbench variant
 
-Build the separately pinned NixOS image:
+Build the separately pinned NixOS image using Nix:
 
 ```bash
-docker build -f Dockerfile.nixos -t pi-roam:nixos .
+nix build .#pi-roam-nixos
+docker load -i result
 ```
 
-Check the bundled runtime:
+The image is tagged `pi-roam-nixos:pinned`. Pi Roam downloads on first container start (Nix builds have no network access), with the same size + SHA-256 verification as the Debian image.
+
+Check the bundled runtime after first start:
 
 ```bash
-docker run --rm --entrypoint pi-roam pi-roam:nixos --version
+docker run --rm pi-roam-nixos:pinned pi-roam --version
 ```
 
 On Linux, run the server with host networking to preserve loopback Host admission:
@@ -88,10 +91,10 @@ On Linux, run the server with host networking to preserve loopback Host admissio
 docker run -d --name pi-roam-nixos --network host \
   -e PI_ROAM_HOST=127.0.0.1 \
   -v pi-roam-nixos-data:/data \
-  pi-roam:nixos
+  pi-roam-nixos:pinned
 ```
 
-The base image and Nixpkgs commit are pinned in `Dockerfile.nixos`. The image includes Nix and a build-time coder tool profile; runtime Nix package installation is not enabled by this variant.
+The Nixpkgs commit is pinned in `flake.nix`. The image includes Nix and a full coder tool profile (compiled from `coder-workspaces`). Currently supports `x86_64-linux` only — the `bun` binary and FHS loader are x86_64-specific. ARM64 support is a future improvement.
 
 ## Persistence
 

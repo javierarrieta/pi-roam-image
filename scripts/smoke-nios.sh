@@ -23,8 +23,9 @@ trap cleanup EXIT INT TERM
   --entrypoint sh "$IMAGE" -c 'test -f /data/pi-roam-smoke'
 
 # For Debian, Pi Roam is baked into the image; run version checks directly.
-# For NixOS, Pi Roam is downloaded at runtime via the entrypoint, so we
-# verify via the server health check below.
+# For NixOS, Pi Roam is downloaded at runtime via the entrypoint. We verify
+# NixOS-specific properties (FHS libraries, user, workspace) before starting
+# the server, then verify server health below.
 if [ "$VARIANT" = "debian" ]; then
   "$CLI" run --rm --platform "$PLATFORM" -e SMOKE_PLATFORM="$PLATFORM" \
     -e SMOKE_VARIANT="$VARIANT" --entrypoint sh "$IMAGE" -c '
@@ -54,6 +55,30 @@ if [ "$VARIANT" = "debian" ]; then
       test -f /workspace/.smoke
       rm /workspace/.smoke
     '
+elif [ "$VARIANT" = "nixos" ]; then
+  "$CLI" run --rm --platform "$PLATFORM" --entrypoint sh "$IMAGE" -c '
+    set -eu
+    # NixOS-specific FHS library checks
+    test -e /etc/NIXOS
+    test -e /usr/lib/libstdc++.so.6
+    test -e /usr/lib/libgcc_s.so.1
+    test -e /usr/lib/libz.so.1
+    test -e /usr/lib/libssl.so.3
+    test -e /usr/lib/libcrypto.so.3
+    test -e /lib64/libc.so.6
+    test -e /lib64/libm.so.6
+    test -e /usr/bin/env
+    test -e /usr/bin/ldd
+    test -e /sbin/ldconfig
+    test -e /lib64/ld-linux-x86-64.so.2
+    # User and workspace checks
+    test "$(id -un)" = pi
+    touch /workspace/.smoke
+    test -f /workspace/.smoke
+    rm /workspace/.smoke
+    # Verify dev tools are present
+    command -v git curl jq node npm neovim rustc cargo go podman nix >/dev/null
+  '
 fi
 
 # Start the server. For NixOS, the entrypoint downloads Pi Roam on first run.

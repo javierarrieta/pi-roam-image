@@ -1,5 +1,9 @@
 # NixOS Pi Roam Workbench Image Implementation Plan
 
+> **Status: SUPERSEDED.** The original approach (Dockerfile.nixos with nixos/nix base) was
+> replaced by a `pkgs.dockerTools.buildImage` approach. See `flake.nix` and `image.nix`
+> for the actual implementation. This plan is kept for historical reference.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a separately buildable NixOS-based Pi Roam coder-workbench image while preserving the Debian image.

@@ -1,6 +1,11 @@
 # NixOS-based Pi Roam workbench image
 
-Status: approved; implementation plan created.
+Status: implemented. See `flake.nix` and `image.nix` for the actual implementation.
+
+> **Note:** The original approach described below (Dockerfile.nixos with nixos/nix base) was
+> replaced by a `pkgs.dockerTools.buildImage` approach following the `coder-workspaces` pattern.
+> This avoids seccomp/store issues that occurred when running Nix inside Docker containers.
+> The implementation builds the image with Nix on the host, then loads it into Docker.
 
 ## Context
 
