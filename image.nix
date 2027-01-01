@@ -140,9 +140,9 @@ pkgs.dockerTools.buildImage {
     mkdir -p /home/pi
 
     # Set ownership and permissions
-    chown -R 1000:1000 /data /workspace /home/pi
+    chown -R 1000:1000 /opt/pi-roam /data /workspace /home/pi
     chmod 0700 /data/config /data/share /data/state /data/cache
-    chmod 0755 /workspace /home/pi
+    chmod 0755 /workspace /home/pi /opt/pi-roam
     chmod 1777 /tmp
 
     # Install scripts
