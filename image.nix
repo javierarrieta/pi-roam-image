@@ -1,10 +1,5 @@
 { pkgs }:
 let
-  # tests fail in the container build env
-  fish = pkgs.fish.overrideAttrs (old: {
-    doCheck = false;
-  });
-
   # Pi Roam installer and entrypoint scripts
   piRoamInstaller = pkgs.writeScriptBin "install-pi-roam" (builtins.readFile ./scripts/install-pi-roam.sh);
   piRoamEntrypoint = pkgs.writeScriptBin "pi-roam-entrypoint" (builtins.readFile ./docker-entrypoint.sh);
