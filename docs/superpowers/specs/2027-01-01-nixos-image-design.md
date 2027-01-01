@@ -19,7 +19,7 @@ A throwaway probe on NixOS 25.11 x86_64 established the following:
 - Without Nix's `libstdc++`, the installer's bundled Node check failed because `libstdc++.so.6` was unavailable.
 - With Nix's GCC library path supplied, the installer completed and Pi Roam `1.12.0`, Node `v26.15.1`, `pi-env`, and esbuild `0.28.2` ran successfully.
 - An isolated Pi Roam server returned HTTP `200`.
-- The workspace's Podman runtime could not create its UID mapping, so a full `nixos/nix` container run and ARM64 verification remain outstanding.
+- The workspace's Podman runtime could not create its UID mapping, so a full `nixos/nix` container run remains outstanding. ARM64 support was intentionally deferred: the `bun` binary and FHS loader in the `dockerTools.buildImage` approach are x86_64-specific.
 
 ## Goals
 
@@ -39,7 +39,7 @@ A throwaway probe on NixOS 25.11 x86_64 established the following:
 
 Use a new `Dockerfile.nixos` based on an immutable, architecture-appropriate `nixos/nix` image. Reuse the existing installer and entrypoint. Install the selected coding tools through a pinned Nixpkgs input, and add the NixOS FHS compatibility layer before running the installer's runtime checks.
 
-The implementation must pin the base image and Nixpkgs revision rather than relying on mutable `latest` tags. The variant must support both `linux/amd64` and `linux/arm64` to match the current image. If the selected base cannot do so, stop and revise the approach rather than silently dropping ARM64.
+The implementation must pin the base image and Nixpkgs revision rather than relying on mutable `latest` tags. The variant currently targets `linux/amd64` only: the `bun` binary and FHS loader wiring in `image.nix` are x86_64-specific. ARM64 support is a future improvement and must be added explicitly (new flake system, architecture-specific loader and bun paths) rather than assumed.
 
 ## Components and data flow
 
@@ -77,7 +77,7 @@ The implementation plan must include these checks:
 2. Verify `pi-roam --version`, the bundled Node version, `pi-env`, and esbuild.
 3. Start the server with isolated XDG directories and confirm an HTTP response without exposing sign-in credentials.
 4. Confirm `/workspace` is writable by the non-root user and `/data` persists across container recreation.
-5. Build and test `linux/arm64` when a suitable runtime is available; otherwise record that limitation explicitly.
+5. Build and test `linux/amd64`. ARM64 is not currently supported; adding it requires architecture-specific loader and bun changes in `image.nix`.
 6. Run the existing Debian image smoke checks to confirm no regression.
 7. Add or update CI coverage for the NixOS variant once its build and runtime checks are reliable.
 

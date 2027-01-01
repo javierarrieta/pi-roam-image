@@ -3,6 +3,10 @@
 > **Status: SUPERSEDED.** The original approach (Dockerfile.nixos with nixos/nix base) was
 > replaced by a `pkgs.dockerTools.buildImage` approach. See `flake.nix` and `image.nix`
 > for the actual implementation. This plan is kept for historical reference.
+>
+> **Architecture note:** The implemented variant targets `linux/amd64` only. The `bun`
+> binary and FHS loader wiring are x86_64-specific. ARM64 support is a future improvement
+> requiring architecture-specific changes to `image.nix`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -18,7 +22,7 @@
 
 - Base image: `nixos/nix@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90`, the multi-architecture manifest list containing AMD64 `0d27df6117ca4a3d8cf24ff931746dcaa0f3a3f1da7daab07e5599df34b30a6a` and ARM64 `12459c31b68a7ee23fd5bfc5495529db296bfacbb5f4d4c224355d19199e2e15`.
 - Nixpkgs: commit `6774f7bc253789b113a4f39285dc0fa100abeacc`, fetched from the immutable GitHub archive URL in Task 2.
-- Support `linux/amd64` and `linux/arm64`; do not silently reduce architecture coverage.
+- Support `linux/amd64`. ARM64 was dropped in the implemented variant because the `bun` binary and FHS loader are x86_64-specific; adding ARM64 requires explicit architecture-specific changes.
 - Preserve `/opt/pi-roam`, `/data`, `/workspace`, `PI_ROAM_*`, `PI_UID`/`PI_GID`, port `8799`, and the existing entrypoint behavior.
 - Do not update to a mutable Nixpkgs branch and do not bypass installer checksum or runtime checks.
 - Nix packages are installed at image build time. This plan does not promise runtime Nix package installation or a writable `/nix/store`.
