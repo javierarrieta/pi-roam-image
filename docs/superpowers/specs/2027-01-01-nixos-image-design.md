@@ -1,6 +1,6 @@
 # NixOS-based Pi Roam workbench image
 
-Status: architecture approved in chat; specification review pending.
+Status: approved; implementation plan created.
 
 ## Context
 
