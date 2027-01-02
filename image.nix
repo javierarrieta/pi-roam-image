@@ -311,7 +311,7 @@ pkgs.dockerTools.buildImage {
     User = "1000:1000";
     WorkingDir = "/workspace";
     Env = [
-      "PATH=/usr/local/bin:/bin:/usr/bin:/home/pi/.cargo/bin:/home/pi/.local/bin:/home/pi/.bun/bin"
+      "PATH=/opt/pi-roam/current/bin:/usr/local/bin:/bin:/usr/bin:/home/pi/.cargo/bin:/home/pi/.local/bin:/home/pi/.bun/bin"
       "HOME=/home/pi"
       "SHELL=/bin/bash"
       "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"

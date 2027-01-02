@@ -64,6 +64,10 @@ fi
 i=0
 while [ "$i" -lt 120 ]; do
   if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
+    # Check the image's default PATH, not the initializer's temporary PATH.
+    if [ "$VARIANT" = "nixos" ]; then
+      "$CLI" exec "$NAME" pi-roam --version >/dev/null
+    fi
     exit 0
   fi
   sleep 1
